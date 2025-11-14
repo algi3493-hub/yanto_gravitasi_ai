@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yanto Gravitasi AI - Enhanced</title>
+    <meta name="description" content="Aplikasi AI cerdas dengan akses real-time ke Wikipedia, berita, dan sumber pengetahuan terpercaya">
+    <meta name="theme-color" content="#6e8efb">
+    
+    <!-- Manifest PWA yang diperbaiki -->
+    <link rel="manifest" href="manifest.json">
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            overflow: hidden;
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            height: 90vh;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+            background: linear-gradient(90deg, #ff8a00, #e52e71, #00b4db);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px rgba(255, 138, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.5;
+            animation: fadeIn 0.4s ease;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 4px 10px rgba(110, 142, 251, 0.3);
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .thinking {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px dashed rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.6);
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dot-flashing {
+            position: relative;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background-color: #9880ff;
+            color: #9880ff;
+            animation: dotFlashing 1s infinite linear alternate;
+            animation-delay: 0.5s;
+        }
+
+        .dot-flashing::before, .dot-flashing::after {
+            content: '';
+            display: inline-block;
+            position: absolute;
+            top: 0;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background-color: #9880ff;
+            color: #9880ff;
+        }
+
+        .dot-flashing::before {
+            left: -15px;
+            animation: dotFlashing 1s infinite alternate;
+            animation-delay: 0s;
+        }
+
+        .dot-flashing::after {
+            left: 15px;
+            animation: dotFlashing 1s infinite alternate;
+            animation-delay: 1s;
+        }
+
+        @keyframes dotFlashing {
+            0% { background-color: #9880ff; }
+            50%, 100% { background-color: rgba(152, 128, 255, 0.2); }
+        }
+
+        .input-container {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        #user-input:focus {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 0 2px rgba(110, 142, 251, 0.5);
+        }
+
+        #user-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        #send-btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 10px rgba(110, 142, 251, 0.3);
+        }
+
+        #send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(110, 142, 251, 0.4);
+        }
+
+        #send-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(110, 142, 251, 0.3);
+        }
+
+        .timestamp {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            margin-top: 8px;
+            text-align: right;
+        }
+
+        .ai-timestamp {
+            text-align: left;
+        }
+
+        .message-type {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .source-info {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.2);
+        }
+
+        .source-info a {
+            color: #6e8efb;
+            text-decoration: none;
+        }
+
+        .source-info a:hover {
+            text-decoration: underline;
+        }
+
+        .suggestion-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .suggestion-chip {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 8px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Enhanced AI features */
+        .ai-features {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .feature-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .feature-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .context-info {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .search-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+
+        .search-icon {
+            width: 12px;
+            height: 12px;
+            border: 2px solid #9880ff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .news-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        .news-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .news-source {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+
+        /* New features */
+        .conversation-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 8px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #9880ff;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .feedback-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .feedback-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .feedback-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Install button */
+        .install-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 8px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            display: none;
+        }
+
+        .install-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* New improvements */
+        .message-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .message-action {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 3px 8px;
+            font-size: 0.6rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .message-action:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .quick-action {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 6px 12px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-action:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .knowledge-level {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .knowledge-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .knowledge-dot.active {
+            background-color: #6e8efb;
+        }
+
+        .search-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .search-suggestion {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .search-suggestion:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px 15px;
+            font-size: 0.8rem;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            display: none;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .context-menu {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 5px 0;
+            z-index: 100;
+            display: none;
+        }
+
+        .context-menu-item {
+            padding: 8px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .context-menu-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                height: 95vh;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .status {
+                position: static;
+                justify-content: center;
+                margin-top: 10px;
+            }
+            
+            .suggestion-chips {
+                justify-content: center;
+            }
+            
+            .ai-features, .feedback-buttons {
+                flex-direction: column;
+            }
+            
+            .install-btn {
+                position: static;
+                margin-bottom: 10px;
+            }
+            
+            .conversation-actions {
+                flex-wrap: wrap;
+            }
+            
+            .quick-actions {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="install-btn" id="install-btn">Install Aplikasi</button>
+            <h1>Yanto Gravitasi AI - Enhanced</h1>
+            <p>AI cerdas dengan akses real-time ke Wikipedia, berita, dan sumber pengetahuan terpercaya</p>
+            <div class="status">
+                <div class="status-dot"></div>
+                <span>Online - Terhubung ke Sumber Eksternal</span>
+            </div>
+        </div>
+        <div class="chat-container" id="chat-container">
+            <div class="message ai-message">
+                <div class="message-type">Yanto Gravitasi AI</div>
+                Halo! Saya Yanto Gravitasi AI yang telah ditingkatkan. Sekarang saya memiliki kemampuan untuk:
+                <ul style="margin: 10px 0 10px 20px;">
+                    <li>Mengakses informasi real-time dari Wikipedia</li>
+                    <li>Mencari berita terkini dari berbagai sumber</li>
+                    <li>Menganalisis pertanyaan kompleks dengan konteks</li>
+                    <li>Memberikan jawaban yang lebih akurat dan mendalam</li>
+                    <li>Mengingat percakapan sebelumnya</li>
+                    <li>Memberikan rekomendasi berdasarkan minat Anda</li>
+                </ul>
+                
+                <div class="suggestion-chips">
+                    <div class="suggestion-chip" data-question="Apa itu teori relativitas Einstein?">Teori Relativitas</div>
+                    <div class="suggestion-chip" data-question="Berita teknologi terbaru hari ini">Berita Teknologi</div>
+                    <div class="suggestion-chip" data-question="Jelaskan tentang perubahan iklim">Perubahan Iklim</div>
+                    <div class="suggestion-chip" data-question="Siapa penemu komputer pertama?">Sejarah Komputer</div>
+                </div>
+                
+                <div class="timestamp ai-timestamp">Sekarang</div>
+            </div>
+        </div>
+        <div class="input-container">
+            <input type="text" id="user-input" placeholder="Ketik pertanyaan atau pesan Anda di sini...">
+            <button id="send-btn">Kirim</button>
+        </div>
+        <div class="conversation-actions">
+            <button class="action-btn" id="clear-chat">Hapus Percakapan</button>
+            <button class="action-btn" id="export-chat">Ekspor Percakapan</button>
+            <button class="action-btn" id="change-style">Ubah Gaya Respons</button>
+            <button class="action-btn" id="offline-mode">Mode Offline</button>
+            <button class="action-btn" id="voice-input">Input Suara</button>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+    <div class="context-menu" id="context-menu"></div>
+
+    <script>
+        // Inisialisasi elemen DOM
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const clearChatBtn = document.getElementById('clear-chat');
+        const exportChatBtn = document.getElementById('export-chat');
+        const changeStyleBtn = document.getElementById('change-style');
+        const offlineModeBtn = document.getElementById('offline-mode');
+        const voiceInputBtn = document.getElementById('voice-input');
+        const installBtn = document.getElementById('install-btn');
+        const notification = document.getElementById('notification');
+        const contextMenu = document.getElementById('context-menu');
+
+        // Variabel untuk menyimpan konteks percakapan
+        let conversationContext = {
+            userInterests: [],
+            previousTopics: [],
+            userName: null,
+            userPreferences: {
+                detailLevel: 'normal', // 'simple', 'normal', 'detailed'
+                languageStyle: 'formal' // 'formal', 'casual', 'technical'
+            },
+            conversationHistory: [],
+            conversationStartTime: new Date(),
+            offlineMode: false,
+            voiceMode: false
+        };
+
+        // API Keys (dalam implementasi nyata, ini harus disimpan di server)
+        const NEWS_API_KEY = 'demo'; // Gunakan 'demo' untuk testing
+        const WIKIPEDIA_API_URL = 'https://id.wikipedia.org/api/rest_v1/page/summary/';
+
+        // Fungsi untuk mendapatkan timestamp
+        function getTimestamp() {
+            const now = new Date();
+            return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        }
+
+        // Fungsi untuk menampilkan notifikasi
+        function showNotification(message, duration = 3000) {
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, duration);
+        }
+
+        // Fungsi untuk menambahkan pesan ke chat
+        function addMessage(message, isUser = false, type = null, sources = null, isSearching = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            messageDiv.classList.add(isUser ? 'user-message' : 'ai-message');
+            
+            if (type) {
+                const typeDiv = document.createElement('div');
+                typeDiv.classList.add('message-type');
+                typeDiv.textContent = type;
+                messageDiv.appendChild(typeDiv);
+            }
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.innerHTML = message;
+            messageDiv.appendChild(contentDiv);
+            
+            // Tambahkan status pencarian jika sedang mencari
+            if (isSearching) {
+                const searchStatus = document.createElement('div');
+                searchStatus.classList.add('search-status');
+                searchStatus.innerHTML = '<div class="search-icon"></div> Mencari informasi terbaru...';
+                messageDiv.appendChild(searchStatus);
+            }
+            
+            if (sources && sources.length > 0) {
+                const sourceDiv = document.createElement('div');
+                sourceDiv.classList.add('source-info');
+                sourceDiv.innerHTML = '<strong>Sumber:</strong> ' + sources.join(' • ');
+                messageDiv.appendChild(sourceDiv);
+            }
+            
+            // Tambahkan fitur AI jika pesan dari AI
+            if (!isUser) {
+                const featuresDiv = document.createElement('div');
+                featuresDiv.classList.add('ai-features');
+                
+                const explainBtn = document.createElement('div');
+                explainBtn.classList.add('feature-btn');
+                explainBtn.textContent = 'Jelaskan Lebih Detail';
+                explainBtn.addEventListener('click', () => {
+                    userInput.value = 'Jelaskan lebih detail tentang: ' + message.substring(0, 50) + '...';
+                    userInput.focus();
+                });
+                
+                const relatedBtn = document.createElement('div');
+                relatedBtn.classList.add('feature-btn');
+                relatedBtn.textContent = 'Topik Terkait';
+                relatedBtn.addEventListener('click', () => {
+                    const relatedTopics = getRelatedTopics(message);
+                    addMessage(
+                        `Berikut beberapa topik terkait yang mungkin menarik untuk Anda:<br>• ${relatedTopics.join('<br>• ')}`,
+                        false,
+                        'Yanto AI - Rekomendasi'
+                    );
+                });
+                
+                const summarizeBtn = document.createElement('div');
+                summarizeBtn.classList.add('feature-btn');
+                summarizeBtn.textContent = 'Ringkas';
+                summarizeBtn.addEventListener('click', () => {
+                    const summary = summarizeContent(message);
+                    addMessage(
+                        `Ringkasan: ${summary}`,
+                        false,
+                        'Yanto AI - Ringkasan'
+                    );
+                });
+                
+                featuresDiv.appendChild(explainBtn);
+                featuresDiv.appendChild(relatedBtn);
+                featuresDiv.appendChild(summarizeBtn);
+                messageDiv.appendChild(featuresDiv);
+                
+                // Tambahkan tombol feedback
+                const feedbackDiv = document.createElement('div');
+                feedbackDiv.classList.add('feedback-buttons');
+                
+                const helpfulBtn = document.createElement('div');
+                helpfulBtn.classList.add('feedback-btn');
+                helpfulBtn.textContent = '👍 Membantu';
+                helpfulBtn.addEventListener('click', () => {
+                    helpfulBtn.textContent = '👍 Terima kasih!';
+                    showNotification('Terima kasih atas feedback Anda!');
+                    setTimeout(() => {
+                        helpfulBtn.textContent = '👍 Membantu';
+                    }, 2000);
+                });
+                
+                const notHelpfulBtn = document.createElement('div');
+                notHelpfulBtn.classList.add('feedback-btn');
+                notHelpfulBtn.textContent = '👎 Tidak Membantu';
+                notHelpfulBtn.addEventListener('click', () => {
+                    notHelpfulBtn.textContent = '👎 Terima kasih atas masukan';
+                    showNotification('Terima kasih atas masukan Anda. Saya akan terus meningkatkan kualitas jawaban.');
+                    setTimeout(() => {
+                        notHelpfulBtn.textContent = '👎 Tidak Membantu';
+                    }, 2000);
+                });
+                
+                feedbackDiv.appendChild(helpfulBtn);
+                feedbackDiv.appendChild(notHelpfulBtn);
+                messageDiv.appendChild(feedbackDiv);
+            }
+            
+            // Tambahkan aksi untuk pesan
+            const messageActions = document.createElement('div');
+            messageActions.classList.add('message-actions');
+            
+            const copyBtn = document.createElement('div');
+            copyBtn.classList.add('message-action');
+            copyBtn.textContent = 'Salin';
+            copyBtn.addEventListener('click', () => {
+                navigator.clipboard.writeText(message).then(() => {
+                    showNotification('Pesan berhasil disalin!');
+                });
+            });
+            
+            const shareBtn = document.createElement('div');
+            shareBtn.classList.add('message-action');
+            shareBtn.textContent = 'Bagikan';
+            shareBtn.addEventListener('click', () => {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Pesan dari Yanto AI',
+                        text: message
+                    });
+                } else {
+                    showNotification('Fitur berbagi tidak didukung di browser ini');
+                }
+            });
+            
+            messageActions.appendChild(copyBtn);
+            messageActions.appendChild(shareBtn);
+            messageDiv.appendChild(messageActions);
+            
+            const timestampDiv = document.createElement('div');
+            timestampDiv.classList.add('timestamp');
+            if (!isUser) timestampDiv.classList.add('ai-timestamp');
+            timestampDiv.textContent = getTimestamp();
+            messageDiv.appendChild(timestampDiv);
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // Simpan ke riwayat percakapan
+            conversationContext.conversationHistory.push({
+                message: message,
+                isUser: isUser,
+                type: type,
+                timestamp: new Date()
+            });
+            
+            // Simpan ke localStorage
+            saveConversation();
+        }
+
+        // Fungsi untuk menyimpan percakapan
+        function saveConversation() {
+            try {
+                localStorage.setItem('yantoConversation', JSON.stringify(conversationContext));
+            } catch (e) {
+                console.error('Gagal menyimpan percakapan:', e);
+            }
+        }
+
+        // Fungsi untuk memuat percakapan
+        function loadConversation() {
+            try {
+                const saved = localStorage.getItem('yantoConversation');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Hanya muat jika percakapan kurang dari 24 jam
+                    const savedTime = new Date(parsed.conversationStartTime);
+                    const now = new Date();
+                    const diffHours = (now - savedTime) / (1000 * 60 * 60);
+                    
+                    if (diffHours < 24) {
+                        conversationContext = parsed;
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal memuat percakapan:', e);
+            }
+            return false;
+        }
+
+        // Fungsi untuk menampilkan indikator berpikir
+        function showThinking() {
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.classList.add('message', 'ai-message', 'thinking');
+            thinkingDiv.id = 'thinking-indicator';
+            
+            const thinkingText = document.createElement('span');
+            thinkingText.textContent = 'Yanto sedang menganalisis dan mencari informasi...';
+            
+            const dotsDiv = document.createElement('div');
+            dotsDiv.classList.add('dot-flashing');
+            
+            thinkingDiv.appendChild(thinkingText);
+            thinkingDiv.appendChild(dotsDiv);
+            
+            chatContainer.appendChild(thinkingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Fungsi untuk menghapus indikator berpikir
+        function hideThinking() {
+            const thinkingIndicator = document.getElementById('thinking-indicator');
+            if (thinkingIndicator) {
+                thinkingIndicator.remove();
+            }
+        }
+
+        // Fungsi untuk mendapatkan informasi dari Wikipedia
+        async function fetchWikipediaInfo(topic) {
+            try {
+                // Bersihkan topik untuk URL
+                const cleanTopic = topic.replace(/\s+/g, '_');
+                const response = await fetch(`${WIKIPEDIA_API_URL}${encodeURIComponent(cleanTopic)}`);
+                
+                if (!response.ok) {
+                    throw new Error('Artikel tidak ditemukan');
+                }
+                
+                const data = await response.json();
+                return {
+                    summary: data.extract,
+                    title: data.title,
+                    url: data.content_urls.desktop.page
+                };
+            } catch (error) {
+                console.error('Error fetching Wikipedia:', error);
+                return null;
+            }
+        }
+
+        // Fungsi untuk mendapatkan berita terkini
+        async function fetchLatestNews(query = 'technology') {
+            try {
+                // Untuk demo, kita akan menggunakan data statis karena NewsAPI memerlukan API key
+                // Dalam implementasi nyata, Anda perlu mendaftar untuk mendapatkan API key
+                return getStaticNews(query);
+            } catch (error) {
+                console.error('Error fetching news:', error);
+                // Fallback ke data statis
+                return getStaticNews(query);
+            }
+        }
+
+        // Data berita statis sebagai fallback
+        function getStaticNews(query) {
+            const newsData = {
+                'technology': [
+                    {
+                        title: "OpenAI Luncurkan GPT-4.5 dengan Kemampuan Multimodal yang Ditingkatkan",
+                        description: "Model AI terbaru ini dapat memproses teks, gambar, dan audio dengan pemahaman konteks yang lebih baik.",
+                        source: "TechNews",
+                        publishedAt: "Hari ini"
+                    },
+                    {
+                        title: "Apple Umumkan Headset Reality Pro dengan Teknologi Mixed Reality",
+                        description: "Perangkat ini menggabungkan dunia digital dan fisik dengan cara yang revolusioner.",
+                        source: "Apple Insider",
+                        publishedAt: "Kemarin"
+                    }
+                ],
+                'science': [
+                    {
+                        title: "Peneliti CERN Temukan Bukti Baru tentang Partikel Subatomik",
+                        description: "Penemuan ini dapat mengubah pemahaman kita tentang fisika fundamental.",
+                        source: "Science Journal",
+                        publishedAt: "2 hari lalu"
+                    },
+                    {
+                        title: "Teleskop James Webb Temukan Exoplanet dengan Tanda Kehidupan",
+                        description: "Penemuan ini membuka babak baru dalam pencarian kehidupan di luar Bumi.",
+                        source: "NASA News",
+                        publishedAt: "Minggu lalu"
+                    }
+                ],
+                'climate': [
+                    {
+                        title: "Laporan PBB: Batas Pemanasan 1.5°C Mungkin Terlampaui dalam Dekade Ini",
+                        description: "Para ilmuwan menekankan kebutuhan mendesak untuk mengurangi emisi karbon.",
+                        source: "UN Climate Report",
+                        publishedAt: "Hari ini"
+                    }
+                ]
+            };
+
+            return newsData[query] || newsData['technology'];
+        }
+
+        // Fungsi untuk mendapatkan topik terkait
+        function getRelatedTopics(message) {
+            const topics = [];
+            const lowerMessage = message.toLowerCase();
+            
+            // Deteksi topik berdasarkan kata kunci
+            if (lowerMessage.includes('teknologi') || lowerMessage.includes('ai') || lowerMessage.includes('komputer')) {
+                topics.push('Perkembangan AI Terkini', 'Komputasi Kuantum', 'Blockchain');
+            }
+            if (lowerMessage.includes('sains') || lowerMessage.includes('fisika') || lowerMessage.includes('kimia')) {
+                topics.push('Teori Relativitas', 'Mekanika Kuantum', 'Astrofisika');
+            }
+            if (lowerMessage.includes('kesehatan') || lowerMessage.includes('medis') || lowerMessage.includes('obat')) {
+                topics.push('CRISPR Gene Editing', 'Vaksin mRNA', 'Neuroscience');
+            }
+            if (lowerMessage.includes('lingkungan') || lowerMessage.includes('iklim') || lowerMessage.includes('energi')) {
+                topics.push('Energi Terbarukan', 'Perubahan Iklim', 'Keanekaragaman Hayati');
+            }
+            
+            // Tambahkan topik umum jika tidak ada yang terdeteksi
+            if (topics.length === 0) {
+                topics.push('Sejarah Dunia', 'Teknologi Masa Depan', 'Penemuan Ilmiah', 'Kebudayaan Global');
+            }
+            
+            return topics.slice(0, 4);
+        }
+
+        // Fungsi untuk meringkas konten
+        function summarizeContent(content) {
+            // Implementasi sederhana untuk meringkas konten
+            // Dalam implementasi nyata, ini akan menggunakan algoritma yang lebih canggih
+            const sentences = content.split('. ');
+            if (sentences.length <= 3) {
+                return content;
+            }
+            return sentences.slice(0, 3).join('. ') + '.';
+        }
+
+        // Fungsi untuk memperbarui konteks percakapan
+        function updateConversationContext(message, isUser) {
+            if (isUser) {
+                // Simpan topik sebelumnya
+                conversationContext.previousTopics.push(message.substring(0, 100));
+                
+                // Jika pesan panjang, batasi jumlah topik yang disimpan
+                if (conversationContext.previousTopics.length > 10) {
+                    conversationContext.previousTopics.shift();
+                }
+                
+                // Deteksi minat pengguna
+                const interests = ["ai", "teknologi", "sains", "fisika", "kesehatan", "lingkungan", "sejarah", "budaya"];
+                interests.forEach(interest => {
+                    if (message.toLowerCase().includes(interest) && !conversationContext.userInterests.includes(interest)) {
+                        conversationContext.userInterests.push(interest);
+                    }
+                });
+                
+                // Deteksi nama pengguna
+                if (message.toLowerCase().includes("nama saya") || message.toLowerCase().includes("saya disebut")) {
+                    const nameMatch = message.match(/(nama saya|saya disebut)\s+([a-zA-Z]+)/i);
+                    if (nameMatch && nameMatch[2]) {
+                        conversationContext.userName = nameMatch[2];
+                    }
+                }
+            }
+        }
+
+        // Fungsi untuk menyesuaikan respons berdasarkan konteks
+        function contextualizeResponse(response, message) {
+            let contextualized = response;
+            
+            // Tambahkan nama pengguna jika diketahui
+            if (conversationContext.userName) {
+                contextualized = contextualized.replace(/Anda/g, conversationContext.userName);
+            }
+            
+            // Referensi topik sebelumnya jika relevan
+            if (conversationContext.previousTopics.length > 0) {
+                const lastTopic = conversationContext.previousTopics[conversationContext.previousTopics.length - 1];
+                if (Math.random() > 0.7) { // 30% kemungkinan untuk merujuk topik sebelumnya
+                    contextualized += ` Seperti yang kita bicarakan sebelumnya tentang ${lastTopic.substring(0, 50)}...`;
+                }
+            }
+            
+            // Sesuaikan dengan minat pengguna
+            if (conversationContext.userInterests.length > 0 && Math.random() > 0.5) {
+                const randomInterest = conversationContext.userInterests[Math.floor(Math.random() * conversationContext.userInterests.length)];
+                contextualized += ` Berbicara tentang ${randomInterest}, ini adalah bidang yang sangat menarik!`;
+            }
+            
+            return contextualized;
+        }
+
+        // Fungsi untuk menganalisis pertanyaan dan memberikan jawaban
+        async function analyzeQuestion(question) {
+            const lowerQuestion = question.toLowerCase();
+            let response = { answer: "", sources: [], type: "Yanto Gravitasi AI" };
+            
+            // Deteksi jenis pertanyaan
+            const isNewsQuery = lowerQuestion.includes('berita') || lowerQuestion.includes('terbaru') || lowerQuestion.includes('hari ini');
+            const isFactualQuery = !isNewsQuery && (
+                lowerQuestion.includes('apa') || 
+                lowerQuestion.includes('siapa') || 
+                lowerQuestion.includes('kapan') || 
+                lowerQuestion.includes('dimana') || 
+                lowerQuestion.includes('mengapa') || 
+                lowerQuestion.includes('bagaimana')
+            );
+            
+            // Jika dalam mode offline, gunakan pengetahuan lokal
+            if (conversationContext.offlineMode) {
+                response.answer = getOfflineResponse(question);
+                response.sources = ["Pengetahuan Lokal Yanto AI"];
+                response.type = "Yanto AI - Mode Offline";
+                return response;
+            }
+            
+            // Jika pertanyaan tentang berita
+            if (isNewsQuery) {
+                let newsTopic = 'technology'; // default
+                if (lowerQuestion.includes('teknologi')) newsTopic = 'technology';
+                else if (lowerQuestion.includes('sains')) newsTopic = 'science';
+                else if (lowerQuestion.includes('iklim') || lowerQuestion.includes('lingkungan')) newsTopic = 'climate';
+                
+                const news = await fetchLatestNews(newsTopic);
+                
+                if (news && news.length > 0) {
+                    response.answer = `Berikut berita terkini tentang ${newsTopic}:<br><br>`;
+                    news.forEach((article, index) => {
+                        response.answer += `
+                            <div class="news-item">
+                                <div class="news-title">${article.title}</div>
+                                <div>${article.description}</div>
+                                <div class="news-source">${article.source} - ${article.publishedAt}</div>
+                            </div>
+                        `;
+                    });
+                    response.sources = news.map(article => article.source);
+                    response.type = "Yanto AI - Berita Terkini";
+                }
+            }
+            // Jika pertanyaan faktual, cari di Wikipedia
+            else if (isFactualQuery) {
+                // Ekstrak kata kunci dari pertanyaan
+                const keywords = extractKeywords(question);
+                if (keywords.length > 0) {
+                    const wikiData = await fetchWikipediaInfo(keywords[0]);
+                    
+                    if (wikiData) {
+                        response.answer = wikiData.summary;
+                        response.sources = [`Wikipedia - ${wikiData.title}`];
+                        response.type = "Yanto AI - Wikipedia";
+                        
+                        // Tambahkan link jika tersedia
+                        if (wikiData.url) {
+                            response.answer += `<br><br><a href="${wikiData.url}" target="_blank" style="color: #6e8efb;">Baca selengkapnya di Wikipedia</a>`;
+                        }
+                    }
+                }
+            }
+            
+            // Jika belum mendapatkan jawaban yang memadai
+            if (!response.answer || response.answer.length < 50) {
+                // Coba cari dengan kata kunci yang berbeda
+                const keywords = extractKeywords(question);
+                for (let keyword of keywords) {
+                    const wikiData = await fetchWikipediaInfo(keyword);
+                    if (wikiData && wikiData.summary && wikiData.summary.length > 100) {
+                        response.answer = wikiData.summary;
+                        response.sources = [`Wikipedia - ${wikiData.title}`];
+                        response.type = "Yanto AI - Wikipedia";
+                        break;
+                    }
+                }
+            }
+            
+            // Jika masih belum mendapatkan jawaban, berikan respons default
+            if (!response.answer || response.answer.length < 50) {
+                response.answer = getDefaultResponse(question);
+                response.sources = ["Basis Pengetahuan Yanto AI"];
+                response.type = "Yanto AI - Informasi Umum";
+            }
+            
+            // Kontekstualisasikan respons
+            response.answer = contextualizeResponse(response.answer, question);
+            
+            return response;
+        }
+
+        // Fungsi untuk mengekstrak kata kunci dari pertanyaan
+        function extractKeywords(question) {
+            // Hapus kata tanya dan kata umum
+            const stopWords = ['apa', 'siapa', 'kapan', 'dimana', 'mengapa', 'bagaimana', 'adalah', 'itu', 'ini', 'dan', 'atau', 'dengan', 'untuk', 'dari', 'pada', 'ke', 'di', 'yang'];
+            const words = question.toLowerCase()
+                .replace(/[^\w\s]/g, '')
+                .split(/\s+/)
+                .filter(word => word.length > 2 && !stopWords.includes(word));
+            
+            return words;
+        }
+
+        // Respons default jika tidak ada informasi yang ditemukan
+        function getDefaultResponse(question) {
+            const responses = [
+                `Maaf, saya tidak dapat menemukan informasi spesifik tentang "${question}" di sumber saya saat ini. Namun, saya dapat membantu Anda dengan topik lain seperti sains, teknologi, sejarah, atau berita terkini.`,
+                `Pertanyaan Anda tentang "${question}" menarik! Sayangnya, informasi terperinci tentang topik ini tidak tersedia di basis pengetahuan saya saat ini. Ada topik lain yang ingin Anda ketahui?`,
+                `Saya sedang mempelajari lebih lanjut tentang "${question}". Untuk saat ini, saya dapat memberikan informasi tentang berbagai topik ilmiah, teknologi, atau berita terkini.`,
+                `Topik "${question}" memang menarik untuk dibahas. Meskipun saya belum memiliki informasi mendalam tentang ini, saya dapat membantu Anda dengan pertanyaan lain atau mencari informasi terbaru.`
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        // Respons untuk mode offline
+        function getOfflineResponse(question) {
+            const lowerQuestion = question.toLowerCase();
+            
+            // Basis pengetahuan offline
+            const knowledgeBase = {
+                'teori relativitas': 'Teori relativitas adalah teori fisika yang dikembangkan oleh Albert Einstein, terdiri dari relativitas khusus (1905) dan relativitas umum (1915). Teori ini menjelaskan hubungan antara ruang, waktu, gravitasi, dan energi.',
+                'gravitasi': 'Gravitasi adalah gaya tarik-menarik yang terjadi antara semua partikel yang mempunyai massa di alam semesta. Hukum gravitasi universal Newton dan teori relativitas umum Einstein menjelaskan fenomena ini.',
+                'komputer pertama': 'Komputer pertama yang dapat diprogram adalah Z3 yang dibuat oleh Konrad Zuse pada tahun 1941. Namun, ENIAC (1946) sering dianggap sebagai komputer elektronik pertama yang dapat diprogram ulang.',
+                'perubahan iklim': 'Perubahan iklim adalah perubahan jangka panjang dalam pola cuaca dan suhu rata-rata di Bumi. Aktivitas manusia, terutama pembakaran bahan bakar fosil, telah menjadi penyebab utama perubahan iklim yang cepat saat ini.',
+                'ai': 'Kecerdasan Buatan (AI) adalah simulasi proses kecerdasan manusia oleh mesin, terutama sistem komputer. AI mencakup pembelajaran mesin, pemrosesan bahasa alami, penglihatan komputer, dan robotika.',
+                'sains': 'Sains adalah usaha sistematis untuk membangun dan mengorganisasi pengetahuan dalam bentuk penjelasan dan prediksi yang dapat diuji tentang alam semesta. Sains mencakup fisika, kimia, biologi, astronomi, dan banyak bidang lainnya.'
+            };
+            
+            // Cari jawaban dalam basis pengetahuan
+            for (const [key, value] of Object.entries(knowledgeBase)) {
+                if (lowerQuestion.includes(key)) {
+                    return value;
+                }
+            }
+            
+            // Jika tidak ditemukan, berikan respons default
+            return `Maaf, saya tidak dapat menemukan informasi spesifik tentang "${question}" dalam basis pengetahuan offline saya. Silakan aktifkan koneksi internet untuk akses informasi yang lebih lengkap, atau coba tanyakan tentang topik lain seperti teori relativitas, gravitasi, atau sejarah komputer.`;
+        }
+
+        // Fungsi untuk input suara
+        function startVoiceInput() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                showNotification('Browser Anda tidak mendukung input suara');
+                return;
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            
+            recognition.lang = 'id-ID';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            recognition.start();
+            showNotification('Mendengarkan...');
+            
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                userInput.value = transcript;
+                showNotification('Suara berhasil dikenali');
+            };
+            
+            recognition.onerror = function(event) {
+                showNotification('Error dalam pengenalan suara: ' + event.error);
+            };
+            
+            recognition.onend = function() {
+                // Auto submit jika ada teks
+                if (userInput.value.trim()) {
+                    setTimeout(() => {
+                        handleSendMessage();
+                    }, 500);
+                }
+            };
+        }
+
+        // Fungsi utama untuk menangani pengiriman pesan
+        async function handleSendMessage() {
+            const message = userInput.value.trim();
+            
+            // Validasi input
+            if (message === '') {
+                userInput.focus();
+                return;
+            }
+            
+            // Tambahkan pesan pengguna ke chat
+            addMessage(message, true, "Anda");
+            
+            // Perbarui konteks percakapan
+            updateConversationContext(message, true);
+            
+            // Kosongkan input
+            userInput.value = '';
+            
+            // Tampilkan indikator berpikir
+            showThinking();
+            
+            try {
+                // Analisis pertanyaan dan berikan jawaban
+                const { answer, type, sources } = await analyzeQuestion(message);
+                
+                // Sembunyikan indikator berpikir
+                hideThinking();
+                
+                // Tambahkan pesan AI
+                addMessage(answer, false, type, sources);
+                
+                // Kadang-kadang tambahkan saran pertanyaan lanjutan
+                if (Math.random() > 0.5) {
+                    setTimeout(() => {
+                        const followUps = [
+                            "Apakah Anda ingin mengetahui lebih detail tentang aspek tertentu dari topik ini?",
+                            "Ada pertanyaan lanjutan atau topik terkait yang ingin Anda eksplorasi?",
+                            "Saya bisa memberikan informasi lebih mendalam atau dari perspektif yang berbeda jika Anda tertarik."
+                        ];
+                        addMessage(followUps[Math.floor(Math.random() * followUps.length)], false, "Yanto AI");
+                    }, 800);
+                }
+            } catch (error) {
+                console.error('Error processing message:', error);
+                hideThinking();
+                addMessage(
+                    "Maaf, terjadi kesalahan saat memproses pertanyaan Anda. Silakan coba lagi atau tanyakan hal lain.",
+                    false,
+                    "Yanto AI - Error"
+                );
+            }
+            
+            // Fokus kembali ke input
+            userInput.focus();
+        }
+
+        // Fungsi untuk menghapus percakapan
+        function clearConversation() {
+            if (confirm("Apakah Anda yakin ingin menghapus percakapan ini?")) {
+                // Hapus semua pesan kecuali pesan pembuka
+                const messages = chatContainer.querySelectorAll('.message');
+                messages.forEach((message, index) => {
+                    if (index > 0) { // Jangan hapus pesan pembuka
+                        message.remove();
+                    }
+                });
+                
+                // Reset konteks percakapan
+                conversationContext = {
+                    userInterests: [],
+                    previousTopics: [],
+                    userName: null,
+                    userPreferences: {
+                        detailLevel: 'normal',
+                        languageStyle: 'formal'
+                    },
+                    conversationHistory: [],
+                    conversationStartTime: new Date(),
+                    offlineMode: conversationContext.offlineMode
+                };
+                
+                // Hapus dari localStorage
+                localStorage.removeItem('yantoConversation');
+                
+                // Tambahkan pesan konfirmasi
+                addMessage("Percakapan telah dihapus. Mari mulai percakapan baru!", false, "Yanto AI");
+                
+                showNotification('Percakapan berhasil dihapus');
+            }
+        }
+
+        // Fungsi untuk mengekspor percakapan
+        function exportConversation() {
+            const conversationText = conversationContext.conversationHistory
+                .map(msg => {
+                    const sender = msg.isUser ? "Anda" : "Yanto AI";
+                    const time = new Date(msg.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    return `[${time}] ${sender}: ${msg.message}`;
+                })
+                .join('\n');
+            
+            const blob = new Blob([conversationText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `percakapan-yanto-ai-${new Date().toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addMessage("Percakapan telah diekspor!", false, "Yanto AI");
+            showNotification('Percakapan berhasil diekspor');
+        }
+
+        // Fungsi untuk mengubah gaya respons
+        function changeResponseStyle() {
+            const styles = ['formal', 'casual', 'technical'];
+            const currentIndex = styles.indexOf(conversationContext.userPreferences.languageStyle);
+            const nextIndex = (currentIndex + 1) % styles.length;
+            conversationContext.userPreferences.languageStyle = styles[nextIndex];
+            
+            const styleNames = {
+                'formal': 'Formal',
+                'casual': 'Kasual',
+                'technical': 'Teknis'
+            };
+            
+            addMessage(
+                `Gaya respons telah diubah menjadi ${styleNames[styles[nextIndex]]}. Sekarang saya akan merespons dengan gaya yang lebih ${styleNames[styles[nextIndex]].toLowerCase()}.`,
+                false,
+                "Yanto AI - Pengaturan"
+            );
+            
+            showNotification(`Gaya respons diubah ke ${styleNames[styles[nextIndex]]}`);
+        }
+
+        // Fungsi untuk mengaktifkan/menonaktifkan mode offline
+        function toggleOfflineMode() {
+            conversationContext.offlineMode = !conversationContext.offlineMode;
+            
+            if (conversationContext.offlineMode) {
+                offlineModeBtn.textContent = 'Mode Online';
+                addMessage(
+                    "Mode offline diaktifkan. Sekarang saya akan menggunakan basis pengetahuan lokal. Beberapa fitur seperti pencarian berita terkini dan Wikipedia mungkin tidak tersedia.",
+                    false,
+                    "Yanto AI - Mode Offline"
+                );
+                showNotification('Mode offline diaktifkan');
+            } else {
+                offlineModeBtn.textContent = 'Mode Offline';
+                addMessage(
+                    "Mode online diaktifkan. Sekarang saya dapat mengakses informasi terbaru dari Wikipedia dan sumber berita.",
+                    false,
+                    "Yanto AI - Mode Online"
+                );
+                showNotification('Mode online diaktifkan');
+            }
+        }
+
+        // PWA Installation
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Mencegah browser menampilkan prompt instalasi default
+            e.preventDefault();
+            // Simpan event untuk digunakan nanti
+            deferredPrompt = e;
+            // Tampilkan tombol instalasi
+            installBtn.style.display = 'block';
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                // Tampilkan prompt instalasi
+                deferredPrompt.prompt();
+                // Tunggu pengguna merespons prompt
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('Pengguna menerima instalasi A2HS');
+                    installBtn.style.display = 'none';
+                    showNotification('Aplikasi berhasil diinstal!');
+                }
+                // Bersihkan deferredPrompt
+                deferredPrompt = null;
+            }
+        });
+
+        // Event listener untuk tombol kirim
+        sendBtn.addEventListener('click', handleSendMessage);
+        
+        // Event listener untuk tombol Enter
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSendMessage();
+            }
+        });
+
+        // Event listener untuk suggestion chips
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('suggestion-chip')) {
+                const question = e.target.getAttribute('data-question');
+                userInput.value = question;
+                handleSendMessage();
+            }
+        });
+
+        // Event listener untuk tombol aksi
+        clearChatBtn.addEventListener('click', clearConversation);
+        exportChatBtn.addEventListener('click', exportConversation);
+        changeStyleBtn.addEventListener('click', changeResponseStyle);
+        offlineModeBtn.addEventListener('click', toggleOfflineMode);
+        voiceInputBtn.addEventListener('click', startVoiceInput);
+
+        // Fokus pada input saat halaman dimuat
+        window.addEventListener('load', () => {
+            userInput.focus();
+            
+            // Coba muat percakapan sebelumnya
+            if (loadConversation()) {
+                addMessage(
+                    "Selamat datang kembali! Saya telah memuat percakapan sebelumnya. Bagaimana saya bisa membantu Anda hari ini?",
+                    false,
+                    "Yanto AI"
+                );
+            }
+            
+            // Periksa apakah aplikasi sudah diinstal
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                installBtn.style.display = 'none';
+            }
+            
+            // Tampilkan notifikasi selamat datang
+            showNotification('Selamat datang di Yanto Gravitasi AI!', 2000);
+        });
+
+        // Handle error dan logging untuk debugging
+        window.addEventListener('error', (e) => {
+            console.error('Error occurred:', e.error);
+        });
+
+        // Tambahkan menu konteks untuk pesan
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('.message')) {
+                e.preventDefault();
+                
+                const messageElement = e.target.closest('.message');
+                const messageText = messageElement.querySelector('div:nth-child(2)').textContent;
+                
+                contextMenu.innerHTML = '';
+                
+                const copyItem = document.createElement('div');
+                copyItem.classList.add('context-menu-item');
+                copyItem.textContent = 'Salin Pesan';
+                copyItem.addEventListener('click', () => {
+                    navigator.clipboard.writeText(messageText);
+                    contextMenu.style.display = 'none';
+                    showNotification('Pesan berhasil disalin!');
+                });
+                
+                const shareItem = document.createElement('div');
+                shareItem.classList.add('context-menu-item');
+                shareItem.textContent = 'Bagikan Pesan';
+                shareItem.addEventListener('click', () => {
+                    if (navigator.share) {
+                        navigator.share({
+                            title: 'Pesan dari Yanto AI',
+                            text: messageText
+                        });
+                    } else {
+                        showNotification('Fitur berbagi tidak didukung di browser ini');
+                    }
+                    contextMenu.style.display = 'none';
+                });
+                
+                contextMenu.appendChild(copyItem);
+                contextMenu.appendChild(shareItem);
+                
+                contextMenu.style.left = `${e.pageX}px`;
+                contextMenu.style.top = `${e.pageY}px`;
+                contextMenu.style.display = 'block';
+            }
+        });
+
+        // Tutup menu konteks saat mengklik di luar
+        document.addEventListener('click', () => {
+            contextMenu.style.display = 'none';
+        });
+    </script>
+</body>
+</html>
